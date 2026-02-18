@@ -1,0 +1,3 @@
+# Keep uploads directory but ignore files
+
+- !.gitkeep
