@@ -75,15 +75,19 @@ class RAGPipeline:
         # Construct the prompt
         context_section = "\n\n".join(context_texts)
         
-        prompt = f"""Use the following context to answer the user's question.
+        prompt = f"""You are helping a user understand their uploaded document.
 
-CONTEXT:
-{context_section}
+    Reference information:
+    {context_section}
 
-QUESTION:
-{query}
+    User question: {query}
 
-Please provide a clear and accurate answer based on the context provided. If the context doesn't contain enough information to answer the question, please say so."""
+    Instructions:
+    1. Answer in a friendly, clear, and concise way.
+    2. Use only the reference information above.
+    3. If the question is partially covered, share what is available and clearly mention what is missing.
+    4. If the answer is not available in the reference information, say this politely and suggest how the user can rephrase.
+    5. Do not invent facts and do not use outside knowledge."""
         
         return prompt
     

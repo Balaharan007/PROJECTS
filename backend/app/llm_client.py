@@ -34,7 +34,8 @@ class GroqClient:
         prompt: str,
         temperature: float = 0.7,
         max_tokens: int = 2048,
-        max_retries: int = 3
+        max_retries: int = 3,
+        chat_history: list = None
     ) -> Dict[str, any]:
         """
         Generate response from Groq with retry logic.
@@ -44,6 +45,7 @@ class GroqClient:
             temperature: Sampling temperature
             max_tokens: Maximum tokens to generate
             max_retries: Maximum number of retry attempts
+            chat_history: Optional list of previous messages [{"role": ..., "content": ...}]
         
         Returns:
             Dictionary with response and metadata
@@ -52,12 +54,38 @@ class GroqClient:
         
         for attempt in range(max_retries):
             try:
+                # Build messages list with conversation history
+                messages = []
+                
+                # Add system message
+                messages.append({
+                    "role": "system",
+                    "content": (
+                        "You are a friendly assistant for document-based Q&A. "
+                        "Answer naturally, clearly, and in a helpful tone. "
+                        "Use only the document information included in the user's prompt. "
+                        "Do not use outside knowledge and do not guess. "
+                        "If information is missing, explain that politely, share any partial answer available, "
+                        "and suggest what to ask next for a better result. "
+                        "Avoid robotic wording and avoid repeating the same refusal sentence."
+                    )
+                })
+                
+                # Add chat history if provided
+                if chat_history:
+                    for msg in chat_history:
+                        messages.append({
+                            "role": msg["role"],
+                            "content": msg["content"]
+                        })
+                
+                # Add the current prompt as user message
+                messages.append({"role": "user", "content": prompt})
+                
                 # Generate content using Groq
                 response = self.client.chat.completions.create(
                     model=self.model_name,
-                    messages=[
-                        {"role": "user", "content": prompt}
-                    ],
+                    messages=messages,
                     temperature=temperature,
                     max_tokens=max_tokens,
                 )
@@ -85,7 +113,7 @@ class GroqClient:
                         continue
                     else:
                         return {
-                            "answer": "The API quota has been exceeded. Please try again later or check your Groq API usage.",
+                            "answer": "I am temporarily unable to answer because the language model quota was exceeded. Please try again in a few minutes.",
                             "model": self.model_name,
                             "success": False,
                             "error": str(e)
@@ -96,7 +124,7 @@ class GroqClient:
         
         # If we get here, all retries failed
         return {
-            "answer": f"Error generating response: {str(last_error)}",
+            "answer": "I ran into an issue while generating the response. Please try your question again.",
             "model": self.model_name,
             "success": False,
             "error": str(last_error)
@@ -106,15 +134,17 @@ class GroqClient:
         self,
         query: str,
         context: str = None,
-        temperature: float = 0.7
+        temperature: float = 0.7,
+        chat_history: list = None
     ) -> str:
         """
-        Answer a query, optionally with context.
+        Answer a query, optionally with context and chat history.
         
         Args:
             query: User query
             context: Optional context
             temperature: Sampling temperature
+            chat_history: Optional list of previous messages
         
         Returns:
             Generated answer
@@ -124,7 +154,11 @@ class GroqClient:
         else:
             prompt = query
         
-        result = self.generate_response(prompt, temperature=temperature)
+        result = self.generate_response(
+            prompt,
+            temperature=temperature,
+            chat_history=chat_history
+        )
         return result.get("answer", "")
 
 

@@ -3,7 +3,12 @@ Embedding module using SentenceTransformer all-MiniLM-L6-v2.
 """
 from sentence_transformers import SentenceTransformer
 from typing import List
-import numpy as np
+import logging
+
+# Keep third-party model loading logs quiet; functionality is unchanged.
+logging.getLogger("sentence_transformers").setLevel(logging.ERROR)
+logging.getLogger("transformers").setLevel(logging.ERROR)
+logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
 
 
 class Embedder:
